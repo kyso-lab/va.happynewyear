@@ -1,0 +1,929 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>AI 揮春大師 4.1 (優化版)</title>
+    <style>
+        :root {
+            --gold: #FFD700;
+            --dark-gold: #B8860B;
+            --btn-bg: #333;
+            --panel-bg: #222;
+            --highlight: #555;
+            --red-bg: #800000;
+            --action-blue: #2196F3;
+            --action-green: #4CAF50;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #1a0505;
+            background-image: radial-gradient(circle, #2b0808 0%, #000000 100%);
+            font-family: "Microsoft JhengHei", "Heiti TC", sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            height: 100vh;
+            overflow: hidden;
+            color: white;
+            user-select: none;
+            touch-action: none;
+        }
+
+        /* ===========================
+           首頁樣式 (Landing Page)
+           =========================== */
+        #landing-page {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: radial-gradient(circle at center, #D32F2F 0%, #580000 100%);
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            transition: opacity 0.8s ease-out, transform 0.8s ease-out;
+            overflow: hidden;
+        }
+
+        .landing-bg-text {
+            position: absolute;
+            font-size: 80vh;
+            font-weight: 900;
+            color: rgba(0,0,0,0.1);
+            z-index: 0;
+            pointer-events: none;
+            font-family: "Kaiti TC", "STKaiti", serif;
+        }
+
+        .title-container {
+            z-index: 10;
+            text-align: center;
+            /* 移除浮動動畫，減少視覺干擾，讓文字更穩重 */
+            margin-bottom: 20px;
+        }
+
+        /* 修改重點 1: 標題樣式優化 */
+        .main-title {
+            font-size: 5.5rem; /* 放大字體 */
+            font-weight: 900;
+            color: #FFD700; /* 純金色填充 */
+            margin: 0;
+            line-height: 1.2;
+            letter-spacing: 2px;
+            /* 使用文字描邊代替陰影，更加清晰 */
+            -webkit-text-stroke: 3px #000; 
+            text-shadow: 4px 4px 0px #000; /* 簡單的硬陰影增加層次，但不模糊 */
+            font-family: "Microsoft JhengHei", "Heiti TC", sans-serif;
+        }
+
+        .start-btn-wrapper {
+            margin-top: 40px;
+            z-index: 10;
+        }
+
+        .start-game-btn {
+            background: linear-gradient(135deg, #FFD700 0%, #FFA000 100%);
+            border: 4px solid #fff;
+            color: #800000;
+            font-size: 2.2rem;
+            font-weight: bold;
+            padding: 20px 70px;
+            border-radius: 60px;
+            cursor: pointer;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.4), 0 0 20px rgba(255, 215, 0, 0.6);
+            transition: transform 0.2s, box-shadow 0.2s;
+            animation: pulseBtn 2s infinite;
+        }
+
+        .start-game-btn:active {
+            transform: scale(0.90);
+        }
+
+        @keyframes pulseBtn {
+            0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(255, 215, 0, 0.7); }
+            70% { transform: scale(1.05); box-shadow: 0 0 0 20px rgba(255, 215, 0, 0); }
+            100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(255, 215, 0, 0); }
+        }
+
+        .decor-dot {
+            position: absolute;
+            background: var(--gold);
+            border-radius: 50%;
+            opacity: 0.6;
+            animation: floatUp linear infinite;
+        }
+
+        @keyframes floatUp {
+            from { transform: translateY(110vh) rotate(0deg); opacity: 0; }
+            20% { opacity: 0.8; }
+            80% { opacity: 0.8; }
+            to { transform: translateY(-10vh) rotate(360deg); opacity: 0; }
+        }
+
+        /* ===========================
+           遊戲主體樣式
+           =========================== */
+        header {
+            width: 100%;
+            padding: 15px;
+            text-align: center;
+            background: rgba(0,0,0,0.6);
+            font-size: 1.8rem;
+            color: var(--gold);
+            z-index: 10;
+            flex-shrink: 0;
+            display: none;
+            font-weight: bold;
+            text-shadow: 1px 1px 2px black;
+        }
+
+        #game-stage {
+            flex: 1;
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+            padding: 10px;
+            opacity: 0;
+            transition: opacity 1s;
+        }
+
+        #fai-chun-container {
+            position: relative;
+            width: 380px; 
+            height: 570px;
+            max-height: 55vh;
+            aspect-ratio: 260/390;
+            box-shadow: 0 15px 40px rgba(0,0,0,0.8);
+            transition: transform 0.3s;
+        }
+
+        #fai-chun-paper {
+            width: 100%;
+            height: 100%;
+            background-color: #D32F2F;
+            border: 10px solid var(--gold);
+            border-radius: 8px;
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background-color 0.3s;
+        }
+
+        .bg-pattern {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            z-index: 1;
+            opacity: 0.12;
+            pointer-events: none;
+            background-repeat: repeat;
+            mix-blend-mode: multiply;
+        }
+
+        /* SVG Patterns */
+        .pat-none { background: none; }
+        .pat-coins { background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Ccircle cx='30' cy='30' r='26' stroke='%23000000' stroke-width='4' fill='none'/%3E%3Cpath d='M30 4 C30 18, 42 30, 56 30 M56 30 C42 30, 30 42, 30 56 M30 56 C30 42, 18 30, 4 30 M4 30 C18 30, 30 18, 30 4' stroke='%23000000' stroke-width='4' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); background-size: 50px 50px; opacity: 0.15; }
+        .pat-lantern { background-image: url("data:image/svg+xml,%3Csvg width='60' height='80' viewBox='0 0 60 80' xmlns='http://www.w3.org/2000/svg'%3E%3Crect x='29' y='0' width='2' height='8' fill='%23000000'/%3E%3Cellipse cx='30' cy='32' rx='26' ry='22' fill='%23000000'/%3E%3Cpath d='M30 10 Q18 32 30 54 M30 10 Q42 32 30 54 M16 16 Q8 32 16 48 M44 16 Q52 32 44 48' stroke='white' stroke-width='2' fill='none'/%3E%3Crect x='18' y='8' width='24' height='4' fill='%23000000'/%3E%3Crect x='18' y='52' width='24' height='4' fill='%23000000'/%3E%3Cpath d='M30 56 L30 75 M24 56 L24 70 M36 56 L36 70' stroke='%23000000' stroke-width='2'/%3E%3C/svg%3E"); background-size: 60px 80px; opacity: 0.15; }
+        .pat-yuanbao { background-image: url("data:image/svg+xml,%3Csvg width='60' height='45' viewBox='0 0 60 45' xmlns='http://www.w3.org/2000/svg'%3E%3Cg stroke='%23000000' stroke-width='3' fill='none'%3E%3Cellipse cx='30' cy='15' rx='18' ry='10' /%3E%3Cpath d='M5 15 Q30 35 55 15' /%3E%3Cpath d='M5 15 Q30 50 55 15' /%3E%3Cpath d='M20 12 Q30 8 40 12' stroke-width='1' /%3E%3C/g%3E%3C/svg%3E"); background-size: 60px 45px; opacity: 0.15; }
+        .pat-flower { background-image: url("data:image/svg+xml,%3Csvg width='50' height='50' viewBox='0 0 50 50' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='%23000000'%3E%3Ccircle cx='25' cy='15' r='8'/%3E%3Ccircle cx='35' cy='22' r='8'/%3E%3Ccircle cx='32' cy='34' r='8'/%3E%3Ccircle cx='18' cy='34' r='8'/%3E%3Ccircle cx='15' cy='22' r='8'/%3E%3C/g%3E%3Cg stroke='white' stroke-width='1.5'%3E%3Cline x1='25' y1='25' x2='25' y2='15'/%3E%3Cline x1='25' y1='25' x2='32' y2='18'/%3E%3Cline x1='25' y1='25' x2='35' y2='25'/%3E%3Cline x1='25' y1='25' x2='32' y2='32'/%3E%3Cline x1='25' y1='25' x2='25' y2='35'/%3E%3Cline x1='25' y1='25' x2='18' y2='32'/%3E%3Cline x1='25' y1='25' x2='15' y2='25'/%3E%3Cline x1='25' y1='25' x2='18' y2='18'/%3E%3C/g%3E%3Ccircle cx='25' cy='25' r='3' fill='white'/%3E%3C/svg%3E"); background-size: 50px 50px; opacity: 0.15; }
+        .pat-bamboo-leaf { background-image: url("data:image/svg+xml,%3Csvg width='60' height='80' viewBox='0 0 60 80' xmlns='http://www.w3.org/2000/svg'%3E%3Cg stroke='%23000000' stroke-width='3' stroke-linecap='round'%3E%3Cline x1='15' y1='80' x2='15' y2='40' /%3E%3Cline x1='12' y1='60' x2='18' y2='60' stroke-width='2'/%3E%3Cline x1='30' y1='80' x2='30' y2='25' /%3E%3Cline x1='27' y1='65' x2='33' y2='65' stroke-width='2'/%3E%3Cline x1='27' y1='45' x2='33' y2='45' stroke-width='2'/%3E%3Cline x1='45' y1='80' x2='45' y2='50' /%3E%3Cline x1='42' y1='65' x2='48' y2='65' stroke-width='2'/%3E%3C/g%3E%3Cg fill='none' stroke='%23000000' stroke-width='2'%3E%3Cpath d='M30 25 Q20 10 15 5' /%3E%3Cpath d='M30 25 Q40 10 45 5' /%3E%3Cpath d='M30 25 Q30 10 30 0' /%3E%3Cpath d='M15 40 Q5 30 0 20' /%3E%3Cpath d='M45 50 Q55 40 60 30' /%3E%3C/g%3E%3C/svg%3E"); background-size: 60px 80px; opacity: 0.15; }
+        
+        /* 修改重點 2: 更新如意結圖示 (更清晰的 SVG) */
+        .pat-knot { background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M30 10 Q45 10 45 25 Q45 40 30 40 Q15 40 15 25 Q15 10 30 10 Z' fill='none' stroke='black' stroke-width='3'/%3E%3Cpath d='M30 10 L30 5' stroke='black' stroke-width='3'/%3E%3Cpath d='M30 40 L30 55' stroke='black' stroke-width='3'/%3E%3Cpath d='M25 55 L35 55' stroke='black' stroke-width='3'/%3E%3C/svg%3E"); background-size: 60px 60px; opacity: 0.15; }
+        
+        #camera-video {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            object-fit: cover;
+            z-index: 0;
+            display: none;
+            transform: scaleX(-1);
+        }
+
+        #drawing-canvas {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            z-index: 5;
+            cursor: crosshair;
+            touch-action: none;
+        }
+
+        .fc-text {
+            position: absolute;
+            font-size: 5rem;
+            font-weight: 900;
+            color: #000;
+            writing-mode: vertical-rl;
+            text-orientation: upright;
+            letter-spacing: 10px;
+            text-shadow: 2px 2px 0px rgba(255,255,255,0.3);
+            z-index: 4;
+            pointer-events: none;
+            transition: all 0.3s;
+        }
+
+        .draggable-icon {
+            position: absolute;
+            font-size: 5rem;
+            z-index: 10;
+            cursor: grab;
+            filter: drop-shadow(3px 3px 0px rgba(0,0,0,0.2));
+            user-select: none;
+            touch-action: none;
+            padding: 10px; 
+        }
+        .draggable-icon:active {
+            cursor: grabbing;
+            transform: scale(1.2);
+        }
+
+        .delete-btn {
+            position: absolute;
+            top: -10px;
+            right: -10px;
+            width: 24px;
+            height: 24px;
+            background: red;
+            color: white;
+            border-radius: 50%;
+            text-align: center;
+            line-height: 22px;
+            font-size: 16px;
+            cursor: pointer;
+            display: none;
+            border: 2px solid white;
+        }
+        .draggable-icon:active .delete-btn, .draggable-icon:focus .delete-btn {
+            display: block;
+        }
+
+        #controls-area {
+            width: 100%;
+            background: var(--panel-bg);
+            border-top: 5px solid var(--gold);
+            padding: 15px 20px;
+            border-radius: 25px 25px 0 0;
+            display: flex;
+            flex-direction: column;
+            height: 40vh;
+            min-height: 350px;
+            z-index: 20;
+            box-sizing: border-box;
+            transform: translateY(100%);
+            transition: transform 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .step-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            border-bottom: 2px solid #444;
+            padding-bottom: 8px;
+        }
+        .step-title { 
+            color: var(--gold); 
+            font-size: 1.6rem;
+            font-weight: bold;
+        }
+
+        .options-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+            overflow-y: auto;
+            padding: 5px;
+        }
+
+        .selection-group { margin-bottom: 15px; }
+        .group-label {
+            font-size: 1.2rem;
+            color: #ccc;
+            margin-bottom: 8px;
+            padding-left: 5px;
+            font-weight: bold;
+        }
+        .scroll-row {
+            display: flex;
+            overflow-x: auto;
+            gap: 15px;
+            padding-bottom: 10px;
+            scrollbar-width: none; 
+            -webkit-overflow-scrolling: touch;
+        }
+        .scroll-row::-webkit-scrollbar { display: none; }
+
+        .opt-btn {
+            background: #444;
+            border: 3px solid #666;
+            border-radius: 16px;
+            color: white;
+            padding: 10px;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-width: 90px; 
+            height: 100px;
+            flex-shrink: 0;
+            transition: transform 0.1s;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .opt-btn::after {
+            content: "";
+            position: absolute;
+            top: 50%; left: 50%;
+            width: 5px; height: 5px;
+            background: rgba(255, 255, 255, 0.5);
+            opacity: 0;
+            border-radius: 100%;
+            transform: scale(1, 1) translate(-50%);
+            transform-origin: 50% 50%;
+        }
+        .opt-btn:active::after {
+            animation: ripple 0.4s ease-out;
+        }
+        @keyframes ripple {
+            0% { transform: scale(0, 0); opacity: 0.5; }
+            100% { transform: scale(40, 40); opacity: 0; }
+        }
+
+        .opt-btn:active { transform: scale(0.90); }
+        .opt-btn span { font-size: 1.1rem; margin-top: 8px; font-weight: bold; }
+        .opt-btn .icon-lg { font-size: 2.8rem; line-height: 1; }
+        .opt-btn.selected { 
+            border-color: var(--gold); 
+            background: var(--highlight); 
+            box-shadow: 0 0 15px var(--gold); 
+            transform: scale(1.05);
+        }
+
+        .color-circle {
+            width: 45px; height: 45px; border-radius: 50%; 
+            border: 2px solid rgba(255,255,255,0.8); margin-bottom: 5px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.3);
+        }
+
+        .action-btn {
+            background: var(--gold);
+            color: #000;
+            border: none;
+            border-radius: 12px;
+            padding: 10px 20px;
+            font-weight: bold;
+            font-size: 1.2rem;
+            cursor: pointer;
+            box-shadow: 0 4px 0 #b39700;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .action-btn:active { transform: translateY(4px); box-shadow: none; }
+        .btn-next { background: var(--action-green); color: white; box-shadow: 0 4px 0 #2E7D32; }
+        .btn-prev { background: #666; color: white; box-shadow: 0 4px 0 #444; }
+
+        .paint-tools-container {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            background: #333;
+            padding: 10px;
+            border-radius: 16px;
+        }
+        .paint-actions {
+            display: flex; justify-content: space-between; margin-bottom: 5px;
+        }
+        .palette-row {
+            display: flex;
+            gap: 15px;
+            overflow-x: auto;
+            padding: 5px 0;
+            align-items: center;
+            -webkit-overflow-scrolling: touch;
+        }
+        .color-picker { 
+            width: 50px; height: 50px; 
+            border-radius: 50%; border: 3px solid #fff; cursor: pointer; 
+            flex-shrink: 0;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.5);
+        }
+        .color-picker.active-brush {
+            border-color: var(--gold);
+            transform: scale(1.1);
+            box-shadow: 0 0 10px var(--gold);
+        }
+        
+        .size-picker { 
+            display: flex; align-items: center; color: white; font-size: 1.2rem; margin-left: auto; flex-shrink: 0;
+        }
+        input[type=range] { width: 100px; height: 30px; margin-left: 10px; }
+
+        .mode-tabs { display: flex; margin-bottom: 10px; background: #111; border-radius: 12px; padding: 4px; gap: 5px; }
+        .tab-btn { 
+            flex: 1; background: transparent; color: #888; border: none; 
+            padding: 12px; cursor: pointer; border-radius: 8px; font-size: 1.2rem; 
+        }
+        .tab-btn.active { background: #444; color: white; font-weight: bold; border: 1px solid #666; }
+
+        .hidden { display: none !important; }
+        
+    </style>
+</head>
+<body>
+
+    <!-- 首頁 (Landing Page) -->
+    <div id="landing-page">
+        <div class="landing-bg-text">福</div>
+        <div id="decor-container"></div>
+        
+        <div class="title-container">
+            <!-- 修改 1: 放大標題，移除立體效果，加框線 -->
+            <h1 class="main-title">揮春<br>設計大師</h1>
+            <!-- 移除英文 Subtitle -->
+        </div>
+
+        <div class="start-btn-wrapper">
+            <button class="start-game-btn" onclick="enterGame()">👉 開始製作</button>
+        </div>
+    </div>
+
+    <!-- 遊戲主體 -->
+    <header id="main-header">🧧 AI 揮春大師</header>
+
+    <div id="game-stage">
+        <div id="fai-chun-container">
+            <div id="fai-chun-paper">
+                <video id="camera-video" autoplay playsinline></video>
+                <div class="bg-pattern" id="paper-bg-pattern"></div>
+                <div class="fc-text" id="fc-text">福</div>
+                <canvas id="drawing-canvas" width="380" height="570"></canvas>
+                <div id="stickers-layer"></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="controls-area">
+        
+        <!-- STEP 1: 背景設計 -->
+        <div id="step-1" class="step-container">
+            <div class="step-header">
+                <div class="step-title">1. 選擇底色與圖案</div>
+                <button class="action-btn btn-next" id="btn-step1-next" onclick="nextStep(2)">下一步 ➡️</button>
+            </div>
+            
+            <div class="selection-group">
+                <div class="group-label">A. 選擇底色</div>
+                <div class="scroll-row" id="color-options">
+                    <button class="opt-btn selected" onclick="changeColor('#D32F2F', '正紅', this)"><div class="color-circle" style="background:#D32F2F"></div><span>正紅</span></button>
+                    <button class="opt-btn" onclick="changeColor('#FFD700', '金色', this)"><div class="color-circle" style="background:#FFD700"></div><span>金色</span></button>
+                    <button class="opt-btn" onclick="changeColor('#2E7D32', '綠色', this)"><div class="color-circle" style="background:#2E7D32"></div><span>綠色</span></button>
+                    <button class="opt-btn" onclick="changeColor('#6A1B9A', '紫色', this)"><div class="color-circle" style="background:#6A1B9A"></div><span>紫色</span></button>
+                    <button class="opt-btn" onclick="changeColor('#FF5722', '橙色', this)"><div class="color-circle" style="background:#FF5722"></div><span>橙色</span></button>
+                    <button class="opt-btn" onclick="changeColor('#FFEB3B', '黃色', this)"><div class="color-circle" style="background:#FFEB3B"></div><span>黃色</span></button>
+                    <button class="opt-btn" onclick="changeColor('#E91E63', '粉紅', this)"><div class="color-circle" style="background:#E91E63"></div><span>粉紅</span></button>
+                </div>
+            </div>
+
+            <div class="selection-group">
+                <div class="group-label">B. 選擇圖案</div>
+                <div class="scroll-row" id="pattern-options">
+                    <button class="opt-btn selected" onclick="changePattern('pat-none', '無', this)"><span class="icon-lg">🚫</span><span>無</span></button>
+                    <button class="opt-btn" onclick="changePattern('pat-coins', '銅錢', this)"><span class="icon-lg">🪙</span><span>銅錢</span></button>
+                    <button class="opt-btn" onclick="changePattern('pat-lantern', '燈籠', this)"><span class="icon-lg">🏮</span><span>燈籠</span></button>
+                    <button class="opt-btn" onclick="changePattern('pat-yuanbao', '元寶', this)"><span class="icon-lg">🧈</span><span>元寶</span></button>
+                    <button class="opt-btn" onclick="changePattern('pat-flower', '桃花', this)"><span class="icon-lg">🌸</span><span>桃花</span></button>
+                    <button class="opt-btn" onclick="changePattern('pat-bamboo-leaf', '竹子', this)"><span class="icon-lg">🎋</span><span>竹子</span></button>
+                    <!-- 修改 2: 如意結圖示更新 -->
+                    <button class="opt-btn" onclick="changePattern('pat-knot', '如意結', this)"><span class="icon-lg">🎗️</span><span>如意結</span></button>
+                </div>
+            </div>
+        </div>
+
+        <!-- STEP 2: 寫字與繪畫 -->
+        <div id="step-2" class="step-container hidden">
+            <div class="step-header">
+                <button class="action-btn btn-prev" onclick="nextStep(1)">⬅️ 上一步</button>
+                <div class="step-title">2. 寫字畫畫</div>
+                <button class="action-btn btn-next" onclick="nextStep(3)">下一步 ➡️</button>
+            </div>
+            
+            <div class="mode-tabs">
+                <button class="tab-btn active" onclick="switchTab('ai')">🤖 AI 幫你寫</button>
+                <button class="tab-btn" onclick="switchTab('draw')">🎨 自己畫 (鏡頭)</button>
+            </div>
+
+            <!-- AI 寫字面板 -->
+            <div id="tab-ai" style="text-align: center; padding: 10px;">
+                <button class="action-btn" style="width: 100%; height: 100px; font-size: 1.8rem; background: #FF7043; color: white; margin-bottom: 20px; justify-content: center; border: 4px solid white;" onclick="generateText()">
+                    🖊️ 按此更換祝福語
+                </button>
+                <p style="color:#aaa; font-size:1.1rem;">點擊上方按鈕，AI 會隨機寫出祝福語</p>
+            </div>
+
+            <!-- 繪畫面板 -->
+            <div id="tab-draw" class="hidden">
+                <div class="paint-tools-container">
+                    <div class="paint-actions">
+                        <button class="action-btn" style="padding: 10px 15px; font-size: 1rem;" onclick="toggleCamera()">📹 開關鏡頭</button>
+                        <button class="action-btn" style="padding: 10px 15px; font-size: 1rem; background: #f44336; color: white;" onclick="clearCanvas()">🗑️ 清除重畫</button>
+                    </div>
+                    
+                    <div class="palette-row">
+                        <div class="color-picker active-brush" style="background: black;" onclick="setBrushColor('black', this)"></div>
+                        <div class="color-picker" style="background: #FFD700;" onclick="setBrushColor('#FFD700', this)"></div>
+                        <div class="color-picker" style="background: white;" onclick="setBrushColor('white', this)"></div>
+                        <div class="color-picker" style="background: #D32F2F;" onclick="setBrushColor('#D32F2F', this)"></div>
+                        <div class="color-picker" style="background: #388E3C;" onclick="setBrushColor('#388E3C', this)"></div>
+                        <div class="color-picker" style="background: #1976D2;" onclick="setBrushColor('#1976D2', this)"></div>
+                        
+                        <div class="size-picker">
+                            粗幼: <input type="range" min="2" max="30" value="8" onchange="setBrushSize(this.value)">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- STEP 3: 圖案設計 -->
+        <div id="step-3" class="step-container hidden">
+            <div class="step-header">
+                <button class="action-btn btn-prev" onclick="nextStep(2)">⬅️ 上一步</button>
+                <div class="step-title">3. 加入圖案</div>
+                <button class="action-btn btn-next" style="background:#4CAF50;" onclick="finishGame()">完成 🎉</button>
+            </div>
+            <div class="options-grid">
+                <button class="opt-btn" onclick="addSticker('🐟')"><span class="icon-lg">🐟</span><span>魚</span></button>
+                <button class="opt-btn" onclick="addSticker('🧨')"><span class="icon-lg">🧨</span><span>爆竹</span></button>
+                <button class="opt-btn" onclick="addSticker('🌸')"><span class="icon-lg">🌸</span><span>花</span></button>
+                <button class="opt-btn" onclick="addSticker('🐲')"><span class="icon-lg">🐲</span><span>龍</span></button>
+                <button class="opt-btn" onclick="addSticker('🍊')"><span class="icon-lg">🍊</span><span>吉</span></button>
+                <button class="opt-btn" onclick="addSticker('🏮')"><span class="icon-lg">🏮</span><span>燈籠</span></button>
+                <button class="opt-btn" onclick="addSticker('🐴')"><span class="icon-lg">🐴</span><span>馬</span></button>
+                <!-- 修改 3: 將 '旺' 的圖示改為更直觀的組合 -->
+                <button class="opt-btn" onclick="addSticker('🍍✨')"><span class="icon-lg">🍍✨</span><span>旺來</span></button>
+            </div>
+            <p style="text-align:center; color:#888; margin-top:5px;">點擊圖案加入，拖曳可移動位置</p>
+        </div>
+
+        <!-- 完成頁 -->
+        <div id="step-4" class="step-container hidden">
+            <div class="step-title" style="text-align: center; margin-bottom: 20px; font-size: 2rem;">作品完成！好靚呀！</div>
+            <div style="display: flex; gap: 15px; justify-content: center; flex-wrap: wrap;">
+                <button class="action-btn" style="background: #2196F3; color: white; padding: 15px 30px;" onclick="speakResult()">
+                    🔊 朗讀作品
+                </button>
+                <button class="action-btn" style="background: #FF9800; color: white; padding: 15px 30px;" onclick="downloadImage()">
+                    📸 保存圖片
+                </button>
+                <button class="action-btn" style="background: #666; color: white; padding: 15px 30px;" onclick="location.reload()">
+                    🔄 再玩一次
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 用於截圖的庫 -->
+    <script src="https://html2canvas.hertzen.com/dist/html2canvas.min.js"></script>
+
+    <script>
+        // --- 初始化首頁裝飾 ---
+        window.onload = function() {
+            const decorContainer = document.getElementById('decor-container');
+            for(let i=0; i<15; i++) {
+                const dot = document.createElement('div');
+                dot.className = 'decor-dot';
+                dot.style.left = Math.random() * 100 + '%';
+                dot.style.width = (Math.random() * 10 + 5) + 'px';
+                dot.style.height = dot.style.width;
+                dot.style.animationDuration = (Math.random() * 5 + 5) + 's';
+                dot.style.animationDelay = (Math.random() * 5) + 's';
+                decorContainer.appendChild(dot);
+            }
+        };
+
+        // --- 進入遊戲邏輯 ---
+        function enterGame() {
+            const landing = document.getElementById('landing-page');
+            const header = document.getElementById('main-header');
+            const stage = document.getElementById('game-stage');
+            const controls = document.getElementById('controls-area');
+
+            landing.style.opacity = '0';
+            landing.style.transform = 'scale(1.1)';
+
+            setTimeout(() => {
+                landing.style.display = 'none';
+                header.style.display = 'block';
+                stage.style.opacity = '1';
+                controls.style.transform = 'translateY(0)';
+                setTimeout(() => speak("歡迎來到揮春設計大師！第一步，請選擇你喜歡的底色。"), 500);
+            }, 600);
+        }
+
+        // --- 變數與設定 ---
+        const canvas = document.getElementById('drawing-canvas');
+        const ctx = canvas.getContext('2d');
+        const video = document.getElementById('camera-video');
+        let isDrawing = false;
+        let brushColor = 'black';
+        let brushSize = 8;
+        let currentText = "福";
+        let isCameraOn = false;
+        
+        let currentBgName = "正紅";
+        let addedStickerNames = []; 
+
+        const stickerMap = {
+            '🐟': '魚', '🧨': '爆竹', '🌸': '花', '🐲': '龍',
+            '🍊': '大吉', '🏮': '燈籠', '🐴': '馬', '🍍✨': '旺來'
+        };
+
+        // --- 語音合成 ---
+        const synth = window.speechSynthesis;
+        function speak(text) {
+            if (synth.speaking) synth.cancel();
+            const u = new SpeechSynthesisUtterance(text);
+            u.lang = 'zh-HK';
+            u.rate = 0.9;
+            u.pitch = 1.1;
+            synth.speak(u);
+        }
+
+        // --- 步驟控制 ---
+        function nextStep(step) {
+            document.querySelectorAll('.step-container').forEach(el => el.classList.add('hidden'));
+            document.getElementById('step-' + step).classList.remove('hidden');
+            
+            if(step === 1) speak("回到第一步，選擇底色和圖案");
+            if(step === 2) speak("第二步，你可以請AI寫字，或者開啟鏡頭自己畫");
+            if(step === 3) speak("第三步，點擊圖案加入畫面，還可以拖動它們");
+        }
+
+        // --- Step 1: 背景設計 ---
+        function changeColor(colorCode, colorName, btn) {
+            const paper = document.getElementById('fai-chun-paper');
+            paper.style.backgroundColor = colorCode;
+            currentBgName = colorName;
+            const group = btn.parentElement;
+            group.querySelectorAll('.opt-btn').forEach(b => b.classList.remove('selected'));
+            btn.classList.add('selected');
+            speak(colorName + "色");
+        }
+
+        function changePattern(patternClass, patternName, btn) {
+            const patternEl = document.getElementById('paper-bg-pattern');
+            patternEl.className = 'bg-pattern';
+            patternEl.classList.add(patternClass);
+            const group = btn.parentElement;
+            group.querySelectorAll('.opt-btn').forEach(b => b.classList.remove('selected'));
+            btn.classList.add('selected');
+            speak(patternName + "圖案");
+        }
+
+        // --- Step 2: Tab 切換 ---
+        function switchTab(mode) {
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            event.target.classList.add('active');
+            if (mode === 'ai') {
+                document.getElementById('tab-ai').classList.remove('hidden');
+                document.getElementById('tab-draw').classList.add('hidden');
+                document.getElementById('fc-text').style.display = 'block';
+                canvas.style.pointerEvents = 'none';
+                speak("AI 寫字模式");
+            } else {
+                document.getElementById('tab-ai').classList.add('hidden');
+                document.getElementById('tab-draw').classList.remove('hidden');
+                document.getElementById('fc-text').style.display = 'none';
+                canvas.style.pointerEvents = 'auto';
+                speak("自己畫畫模式，你可以開啟鏡頭");
+            }
+        }
+
+        // --- Step 2: AI 寫字 ---
+        const blessings = ["身體健康", "大吉大利", "學業進步", "笑口常開", "心想事成", "出入平安", "龍馬精神", "聰明伶俐", "福", "春", "滿", "平安"];
+        function generateText() {
+            const r = Math.floor(Math.random() * blessings.length);
+            currentText = blessings[r];
+            const textEl = document.getElementById('fc-text');
+            textEl.innerText = currentText;
+            
+            if (currentText.length > 3) textEl.style.fontSize = "3.5rem";
+            else if (currentText.length > 1) textEl.style.fontSize = "4rem";
+            else textEl.style.fontSize = "6rem";
+            
+            speak(currentText);
+        }
+
+        // --- Step 2: 繪畫與鏡頭功能 ---
+        function toggleCamera() {
+            if (!isCameraOn) {
+                navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" } })
+                    .then(stream => {
+                        video.srcObject = stream;
+                        video.style.display = 'block';
+                        isCameraOn = true;
+                        speak("鏡頭已開啟，你可以看到自己了");
+                    })
+                    .catch(err => {
+                        alert("無法開啟鏡頭，請檢查瀏覽器權限");
+                        console.error(err);
+                    });
+            } else {
+                const stream = video.srcObject;
+                if (stream) stream.getTracks().forEach(track => track.stop());
+                video.style.display = 'none';
+                isCameraOn = false;
+                speak("鏡頭已關閉");
+            }
+        }
+
+        function setBrushColor(c, el) { 
+            brushColor = c; 
+            document.querySelectorAll('.color-picker').forEach(p => p.classList.remove('active-brush'));
+            el.classList.add('active-brush');
+            speak("畫筆顏色已更換");
+        }
+        function setBrushSize(s) { brushSize = s; }
+        function clearCanvas() { ctx.clearRect(0, 0, canvas.width, canvas.height); speak("畫面已清除"); }
+
+        // 繪圖邏輯
+        let points = [];
+        
+        function startDraw(e) { 
+            isDrawing = true; 
+            points = [];
+            const pos = getPos(e);
+            points.push(pos);
+        }
+        
+        function endDraw() { 
+            isDrawing = false; 
+            points = [];
+        }
+        
+        function getPos(e) {
+            const rect = canvas.getBoundingClientRect();
+            const scaleX = canvas.width / rect.width;
+            const scaleY = canvas.height / rect.height;
+            let clientX, clientY;
+            if(e.touches) { clientX = e.touches[0].clientX; clientY = e.touches[0].clientY; } 
+            else { clientX = e.clientX; clientY = e.clientY; }
+            return {
+                x: (clientX - rect.left) * scaleX,
+                y: (clientY - rect.top) * scaleY
+            };
+        }
+
+        function draw(e) {
+            if (!isDrawing) return;
+            e.preventDefault();
+            
+            const pos = getPos(e);
+            points.push(pos);
+
+            if (points.length < 3) return;
+
+            const lastTwoPoints = points.slice(-2);
+            const controlPoint = lastTwoPoints[0];
+            const endPoint = {
+                x: (lastTwoPoints[0].x + lastTwoPoints[1].x) / 2,
+                y: (lastTwoPoints[0].y + lastTwoPoints[1].y) / 2,
+            };
+
+            ctx.lineWidth = brushSize;
+            ctx.lineJoin = 'round';
+            ctx.lineCap = 'round';
+            ctx.strokeStyle = brushColor;
+
+            ctx.beginPath();
+            ctx.moveTo(points[points.length - 3].x, points[points.length - 3].y);
+            ctx.quadraticCurveTo(controlPoint.x, controlPoint.y, endPoint.x, endPoint.y);
+            ctx.stroke();
+        }
+
+        canvas.addEventListener('mousedown', startDraw);
+        canvas.addEventListener('mouseup', endDraw);
+        canvas.addEventListener('mousemove', draw);
+        canvas.addEventListener('touchstart', startDraw, {passive: false});
+        canvas.addEventListener('touchend', endDraw);
+        canvas.addEventListener('touchmove', draw, {passive: false});
+
+        // --- Step 3: 拖曳圖案 ---
+        function addSticker(icon) {
+            const el = document.createElement('div');
+            el.classList.add('draggable-icon');
+            el.innerHTML = icon + '<div class="delete-btn" onclick="this.parentElement.remove()">×</div>';
+            
+            el.style.left = (Math.random() * 150 + 100) + 'px';
+            el.style.top = (Math.random() * 200 + 100) + 'px';
+            
+            document.getElementById('stickers-layer').appendChild(el);
+            makeDraggable(el);
+            
+            const name = stickerMap[icon] || "圖案";
+            addedStickerNames.push(name);
+            speak("加入了" + name);
+        }
+
+        function makeDraggable(elmnt) {
+            let pos1 = 0, pos2 = 0, pos3 = 0, pos4 = 0;
+            elmnt.onmousedown = dragMouseDown;
+            elmnt.ontouchstart = dragMouseDown;
+
+            function dragMouseDown(e) {
+                e = e || window.event;
+                if(e.target.classList.contains('delete-btn')) return;
+                e.preventDefault();
+                if(e.touches) { pos3 = e.touches[0].clientX; pos4 = e.touches[0].clientY; } 
+                else { pos3 = e.clientX; pos4 = e.clientY; }
+                document.onmouseup = closeDragElement;
+                document.onmousemove = elementDrag;
+                document.ontouchend = closeDragElement;
+                document.ontouchmove = elementDrag;
+            }
+
+            function elementDrag(e) {
+                e = e || window.event;
+                e.preventDefault();
+                let clientX, clientY;
+                if(e.touches) { clientX = e.touches[0].clientX; clientY = e.touches[0].clientY; } 
+                else { clientX = e.clientX; clientY = e.clientY; }
+                pos1 = pos3 - clientX;
+                pos2 = pos4 - clientY;
+                pos3 = clientX;
+                pos4 = clientY;
+                
+                let newTop = elmnt.offsetTop - pos2;
+                let newLeft = elmnt.offsetLeft - pos1;
+                
+                elmnt.style.top = newTop + "px";
+                elmnt.style.left = newLeft + "px";
+            }
+
+            function closeDragElement() {
+                document.onmouseup = null;
+                document.onmousemove = null;
+                document.ontouchend = null;
+                document.ontouchmove = null;
+            }
+        }
+
+        function finishGame() {
+            nextStep(4);
+            speak("恭喜！你的揮春設計完成！你可以保存圖片或者讓AI朗讀。");
+        }
+
+        function speakResult() {
+            let stickerDescription = "";
+            if (addedStickerNames.length > 0) {
+                const uniqueStickers = [...new Set(addedStickerNames)];
+                stickerDescription = "，還有" + uniqueStickers.join("、");
+            }
+            
+            let textDescription = "";
+            const aiTab = document.getElementById('tab-ai');
+            if (!aiTab.classList.contains('hidden')) {
+                textDescription = "上面寫著" + currentText;
+            } else {
+                textDescription = "上面有你親手畫的畫";
+            }
+            const fullSentence = `這是一張${currentBgName}色的揮春，${textDescription}${stickerDescription}。祝你新年快樂！`;
+            speak(fullSentence);
+        }
+
+        function downloadImage() {
+            speak("正在準備圖片，請稍等");
+            const element = document.getElementById("fai-chun-container");
+            
+            const deleteBtns = document.querySelectorAll('.delete-btn');
+            deleteBtns.forEach(btn => btn.style.display = 'none');
+
+            if (typeof html2canvas !== 'undefined') {
+                html2canvas(element, {
+                    backgroundColor: null,
+                    scale: 2
+                }).then(canvas => {
+                    const link = document.createElement('a');
+                    link.download = '我的揮春.png';
+                    link.href = canvas.toDataURL();
+                    link.click();
+                    speak("圖片已下載");
+                    deleteBtns.forEach(btn => btn.style.display = ''); 
+                });
+            } else {
+                alert("截圖功能需要網絡連接加載組件，請稍後再試。");
+            }
+        }
+    </script>
+</body>
+</html>
